@@ -13,6 +13,7 @@ Raw data checked: `C:\Users\Mike\vscode\MTBench\data\raw\finance` and `...\raw\w
 | finance `QAshort` / `QAlong` | No | 1, 2, 3, 4 |
 | weather `aligned_in7days_out1days` / `aligned_in14days_out3days` | No | 7, 8 |
 | weather `QAshort` / `QAlong` | No | 7, 8, 9 |
+| multivariate version of any set | No | 10 |
 
 ## Finance
 
@@ -49,3 +50,19 @@ Raw data checked: `C:\Users\Mike\vscode\MTBench\data\raw\finance` and `...\raw\w
 
 9. **Weather MCQA generation.** No script builds the original `QAshort`/`QAlong` fields (`question` with embedded `A)…D)` options, plus a letter `answer`), and there is no weather QA code of any kind in `data_preparation/weather/`.
    - Files: none; a new script is needed under `data_preparation/weather/`
+
+## Multivariate versions of the tasks
+
+10. **No multivariate data or tasks.** Every task uses a single series, and no upstream code builds or evaluates a multivariate version of any of them.
+    - **Finance:** only `open` is read. The raw bars also have `high`, `low`, `close`, `volume`, `vwap` and `transactions`, but nothing uses them.
+      - Files: `data_preparation/finance/create_pairs.py` (lines 160–173, 300)
+    - **Weather:** only `temperature` is read. The raw GHCNh rows also have dew point, relative humidity, station and sea-level pressure, wind speed and direction, visibility, altimeter, and 3–24 h precipitation, but nothing uses them.
+      - Files: `data_preparation/weather/create_pairs.py` (lines 24–53, 69–108, 163–170)
+    - **Evaluation:** every prompt and metric takes one list (`prices` or `temperatures`), so a multivariate sample would also need new prompt builders and metrics.
+      - Files: `evaluation/finance/meta_prompt.py`, `evaluation/weather/meta_prompt.py`, `evaluation/utils.py` (`compute_temperature_trend`, `get_temperature_diff_max_min`)
+
+    Multivariate code exists only outside upstream:
+    - **The fork's `mainline`:** the NOAA weather QA path adds an `extra_series` dict and puts it into the MCQA prompt. That covers QA only, for NOAA data only.
+      - Files: `data_preparation/weather/noaa_qa_to_mtbench.py`, `evaluation/weather/mcqa.py`, `evaluation/weather/meta_prompt.py`
+    - **The sibling `MTBench` repo:** its v2 weather records have 12 input channels (temperature plus 11 GHCNh variables), with temperature still the only target. It's not confirmed whether its v2 finance records use more than one price channel, or whether its evaluation uses the extra channels.
+      - Files: `docs/data/v2.md` ("Other features") in that repo
