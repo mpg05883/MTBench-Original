@@ -272,9 +272,9 @@ def calculate_stock_trend(
     overall_stat_start = input_prices[0]  # First price in the input period
     overall_stat_end = output_prices[-1]  # Last price in the output period
 
-    # Compute percentage changes
+    # Compute percentage changes (anchor output return to last pre-news price input_prices[-1])
     input_percentage_change = ((input_stat - input_prices[0]) / input_prices[0]) * 100
-    output_percentage_change = ((output_stat - output_prices[0]) / output_prices[0]) * 100
+    output_percentage_change = ((output_stat - input_prices[-1]) / input_prices[-1]) * 100
     overall_percentage_change = ((overall_stat_end - overall_stat_start) / overall_stat_start) * 100
 
     # Determine bins if not provided

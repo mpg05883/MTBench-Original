@@ -28,12 +28,26 @@ def finance_mse_metaprompt_generation(
     Returns:
         str: Meta-prompt for ChatGPT.
     """
+    if len(prices) == 546 or "5 minute" in str(granularity).lower():
+        window_desc = (
+            f"covers the last 7 trading days (regular trading hours, excluding weekends and market holidays) "
+            f"from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+            f"The news article was published in or immediately after the final 5-minute bar of the input window (prior to the estimation period). "
+        )
+    elif len(prices) == 210 or "1 hour" in str(granularity).lower():
+        window_desc = (
+            f"covers the last 30 trading days (regular trading hours, excluding weekends and market holidays) "
+            f"from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+            f"The news article was published in or immediately after the final 1-hour bar of the input window (prior to the estimation period). "
+        )
+    else:
+        window_desc = f"spans from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
     prompt = (
         f"You are an AI assistant trained in data analysis and modeling. "
         f"Your task is to conduct a research-based timeseries estimation for the next {prediction_length} time steps "
         f"based on provided historical price movements and/or related news articles. "
         f"This analysis aims to explore patterns in the given dataset and should not be considered financial advice. "
-        f"The input time series spans from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+        f"The input time series {window_desc}"
         f"The estimation period extends from {end_datetime} to {pred_end_datetime}, maintaining the same granularity."
     )
 
@@ -77,12 +91,26 @@ def finance_macd_metaprompt_generation(
     mode: str,
 ) -> str:
 
+    if len(prices) == 546 or "5 minute" in str(granularity).lower():
+        window_desc = (
+            f"covers the last 7 trading days (regular trading hours, excluding weekends and market holidays) "
+            f"from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+            f"The news article was published in or immediately after the final 5-minute bar of the input window (prior to the estimation period). "
+        )
+    elif len(prices) == 210 or "1 hour" in str(granularity).lower():
+        window_desc = (
+            f"covers the last 30 trading days (regular trading hours, excluding weekends and market holidays) "
+            f"from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+            f"The news article was published in or immediately after the final 1-hour bar of the input window (prior to the estimation period). "
+        )
+    else:
+        window_desc = f"spans from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
     prompt = (
         f"You are an AI assistant trained in data analysis and modeling. "
         f"Your task is to Predict the future Moving Average Convergence Divergence (MACD) values for the next {prediction_length} time steps "
         f"based on provided historical timeseries movements and/or related news articles. "
         # f"This analysis aims to explore patterns in the given dataset and should not be considered financial advice. "
-        f"The input time series spans from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+        f"The input time series {window_desc}"
         f"The estimation period extends from {end_datetime} to {pred_end_datetime}, maintaining the same granularity."
     )
 
@@ -126,12 +154,26 @@ def finance_bb_metaprompt_generation(
     mode: str,
 ) -> str:
 
+    if len(prices) == 546 or "5 minute" in str(granularity).lower():
+        window_desc = (
+            f"covers the last 7 trading days (regular trading hours, excluding weekends and market holidays) "
+            f"from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+            f"The news article was published in or immediately after the final 5-minute bar of the input window (prior to the estimation period). "
+        )
+    elif len(prices) == 210 or "1 hour" in str(granularity).lower():
+        window_desc = (
+            f"covers the last 30 trading days (regular trading hours, excluding weekends and market holidays) "
+            f"from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+            f"The news article was published in or immediately after the final 1-hour bar of the input window (prior to the estimation period). "
+        )
+    else:
+        window_desc = f"spans from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
     prompt = (
         f"You are an AI assistant trained in data analysis and modeling. "
         f"Your task is to Predict the future upper Bollinger Band (BB) values  for the next {prediction_length} time steps "
         f"based on provided historical price movements and/or related news articles. "
         # f"This analysis aims to explore patterns in the given dataset and should not be considered financial advice. "
-        f"The input time series spans from {start_datetime} to {end_datetime}, with a granularity of {granularity}. "
+        f"The input time series {window_desc}"
         f"The estimation period extends from {end_datetime} to {pred_end_datetime}, maintaining the same granularity."
     )
 
@@ -196,6 +238,12 @@ def parse_val_prediction_response(response: str) -> Union[List[float], None]:
 
 def finance_classification_metaprompt_generation(text=None, timestamps=None, prices=None, mode=None):
     time_series_data = ", ".join([f"{price}" for price in  prices])
+    is_short_trading = len(prices) == 546
+    ts_desc = (
+        f"5-minute regular-trading-hours intervals over the last 7 trading days (excluding weekends and market holidays) from {timestamps[0]} to {timestamps[-1]}"
+        if is_short_trading
+        else f"1-hour regular-trading-hours intervals over the last 30 trading days (excluding weekends and market holidays) from {timestamps[0]} to {timestamps[-1]}"
+    )
     
     if mode == "combined": 
         meta_prompt = f"""
@@ -203,12 +251,12 @@ def finance_classification_metaprompt_generation(text=None, timestamps=None, pri
             Your goal is to predict the stock trend (rise, neutral, or fall) based on the following inputs:
 
             1. **Time Series Stock Price Data**:
-            - This data includes stock prices recorded at 1-hour intervals over the last month from {timestamps[0]} to {timestamps[-1]}.
+            - This data includes stock prices recorded at {ts_desc}.
             - Example data format:
                 {time_series_data}
 
             2. **News Data**:
-            - This includes news headlines and summaries relevant to the stock's company or sector.
+            - This includes news headlines and summaries relevant to the stock's company or sector, published in or immediately after the final 5-minute bar of the input window.
             - Example data format:
                 {text}
 
@@ -256,7 +304,7 @@ def finance_classification_metaprompt_generation(text=None, timestamps=None, pri
             Your goal is to predict the stock trend with given labels based on the following input:
 
             1. **Time Series Stock Price Data**:
-            - This data includes stock prices recorded at 1-hour intervals over the last month from {timestamps[0]} to {timestamps[-1]}.
+            - This data includes stock prices recorded at {ts_desc}.
             - Example data format:
                 {time_series_data}
             
@@ -288,9 +336,9 @@ def finance_correlation_metaprompt_generation(setting, sticker, time1, time2, in
     time_interval = "1 hour" if setting == "long" else "5 minutes"
     
     if setting == "long":
-        system_prompt ="You are an expert in finance and stock market analysis. Based on the given 30-day historical stock price time series and a financial analysis published at the last timestamp of the time series, your task is to predict the correlation between the stock's price fluctuations in the next 7 days and the analysis sentiment (positive correlation indicates that positive analysis leads to price increase and negative analysis leads to price decrease). Take into account external factors or market conditions that might affect stock price movement."
+        system_prompt ="You are an expert in finance and stock market analysis. Based on the given historical stock price time series covering the last 30 trading days (1-hour regular-trading-hours bars, excluding weekends and market holidays) and a financial analysis published in or immediately after the final 1-hour bar of the input window, your task is to predict the correlation between the stock's price fluctuations in the next 7 trading days and the analysis sentiment (positive correlation indicates that positive analysis leads to price increase and negative analysis leads to price decrease). Take into account external factors or market conditions that might affect stock price movement."
     else:
-        system_prompt = "You are an expert in finance and stock market analysis. Based on the given 7-day historical stock price time series and a financial analysis published at the last timestamp of the time series, your task is to predict the correlation between the stock's price fluctuations in the next 1 day and the analysis sentiment (positive correlation indicates that positive analysis leads to price increase and negative analysis leads to price decrease). Take into account external factors or market conditions that might affect stock price movement."
+        system_prompt = "You are an expert in finance and stock market analysis. Based on the given historical stock price time series covering the last 7 trading days (5-minute regular-trading-hours bars, excluding weekends and market holidays) and a financial analysis published in or immediately after the final 5-minute bar of the input window, your task is to predict the correlation between the stock's price fluctuations in the next 1 trading day and the analysis sentiment (positive correlation indicates that positive analysis leads to price increase and negative analysis leads to price decrease). Take into account external factors or market conditions that might affect stock price movement."
     question = "Return your answer in one of the following without any other words: Strong Positive Correlation, Moderate Positive Correlation, No Correlation, Moderate Negative Correlation, Strong Negative Correlation."
     query = f"stock price of {sticker} between {time1} to {time2}, time interval is {time_interval}: \
             {in_price}\
@@ -307,9 +355,9 @@ def finance_correlation_metaprompt_generation(setting, sticker, time1, time2, in
 def finance_mcqa_metaprompt_generation(setting, sticker, time1, time2, in_price, news, time_news, question):
     time_interval = "1 hour" if setting == "long" else "5 minutes"
     if setting  == "long":
-        system_prompt ="You are an expert in finance and stock market analysis. Your task is to answer the question based on the given 30-day historical stock price time series and a financial analysis published at the last timestamp of the time series. Return your answer only in the letter (A, B, C, or D). "
+        system_prompt ="You are an expert in finance and stock market analysis. Your task is to answer the question based on the given historical stock price time series covering the last 30 trading days (1-hour regular-trading-hours bars, excluding weekends and market holidays) and a financial analysis published in or immediately after the final 1-hour bar of the input window. Return your answer only in the letter (A, B, C, or D). "
     else:
-        system_prompt ="You are an expert in finance and stock market analysis. Your task is to answer the question based on the given 7-day historical stock price time series and a financial analysis published at the last timestamp of the time series. Return your answer only in the letter (A, B, C, or D). "
+        system_prompt ="You are an expert in finance and stock market analysis. Your task is to answer the question based on the given historical stock price time series covering the last 7 trading days (5-minute regular-trading-hours bars, excluding weekends and market holidays) and a financial analysis published in or immediately after the final 5-minute bar of the input window. Return your answer only in the letter (A, B, C, or D). "
     query = f"stock price of {sticker} between {time1} to {time2}, time interval is {time_interval}: \
             {in_price}\
             News published at {time_news}: \
