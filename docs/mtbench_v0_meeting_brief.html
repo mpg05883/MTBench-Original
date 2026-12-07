@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MTBench v0 — Unified Issue Audit &amp; Rebuild Status</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --purple: #6d28d9;
+    --purple-bg: #ede9fe;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  /* Sticky Top Nav */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand span.pill {
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .nav-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover { background: var(--surface-2); color: var(--text); }
+
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 24px 72px;
+  }
+  section {
+    margin-bottom: 40px;
+    scroll-margin-top: 68px;
+  }
+  h1 {
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+  h2 {
+    font-size: 20px;
+    letter-spacing: -0.015em;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h3 { font-size: 15px; margin: 0 0 6px; }
+  .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 22px;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 32px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12.5px; color: var(--muted); }
+  .kpi.green .kpi-val { color: var(--green); }
+  .kpi.amber .kpi-val { color: var(--amber); }
+  .kpi.red .kpi-val { color: var(--red); }
+
+  /* Stacked Progress Bar */
+  .bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .stacked-bar {
+    height: 16px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    background: var(--surface-2);
+    margin: 10px 0 8px;
+  }
+  .seg-fixed { background: #16a34a; width: 44.44%; }
+  .seg-sup { background: #d97706; width: 19.05%; }
+  .seg-open { background: #dc2626; width: 36.51%; }
+  .bar-legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+  }
+  .point-list {
+    display: grid;
+    gap: 12px;
+  }
+  .point {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .point.fixed { border-left-color: #16a34a; }
+  .point.open { border-left-color: #dc2626; }
+  .point.warn { border-left-color: #d97706; }
+  .point-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .point-title { font-weight: 700; font-size: 14.5px; }
+  .point-body { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .point-body strong { color: var(--text); }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .b-fixed { background: var(--green-bg); color: var(--green); }
+  .b-sup { background: var(--amber-bg); color: var(--amber); }
+  .b-open { background: var(--red-bg); color: var(--red); }
+  .b-v0 { background: var(--surface-2); color: var(--muted); }
+  .b-repo { background: var(--purple-bg); color: var(--purple); }
+
+  /* Figures */
+  .fig-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .fig-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow);
+    cursor: zoom-in;
+  }
+  .fig-card img {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    display: block;
+  }
+  .fig-cap {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+  tr:hover td { background: #f8fafc; }
+
+  /* Filter Controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .search-input {
+    flex: 1 1 240px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13.5px;
+    background: var(--surface);
+  }
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .count-note { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  /* Lightbox */
+  #lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    cursor: zoom-out;
+  }
+  #lightbox img {
+    max-width: 95vw;
+    max-height: 92vh;
+    border-radius: 8px;
+    background: #fff;
+    padding: 8px;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">
+    MTBench v0 Unified Audit <span class="pill">63 Verified Issues</span>
+  </div>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#corrections">4 Corrections</a>
+    <a href="#finance">Finance</a>
+    <a href="#weather">Weather</a>
+    <a href="#eval-qa">Eval &amp; QA</a>
+    <a href="#decisions">Decisions</a>
+    <a href="#explorer">All 63 Issues</a>
+  </div>
+</nav>
+
+<main>
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <h1>MTBench v0: Unified Issue Audit &amp; Rebuild Status</h1>
+    <p class="subtitle">
+      Merged from external v0 inventory (<code>1–53</code>, 48 active) + repository audits (<code>54–68</code>, 15 repo-only) · Verified on local HF v0 files (7,573 pairs), upstream commit <code>394a9d27</code>, and rebuilt datasets (<code>*_tradingdays_mv</code>, <code>weather_clean*</code>).
+    </p>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Verified Active Issues</div>
+        <div class="kpi-val">63</div>
+        <div class="kpi-sub">48 external v0 + 15 repo audits</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-label">Fixed in Rebuild / HEAD</div>
+        <div class="kpi-val">28</div>
+        <div class="kpi-sub">17 finance · 10 weather · 1 prompt</div>
+      </div>
+      <div class="kpi amber">
+        <div class="kpi-label">Legacy Prep Superseded</div>
+        <div class="kpi-val">12</div>
+        <div class="kpi-sub">Replaced by new rebuild scripts</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-label">Still Open / Deferred</div>
+        <div class="kpi-val">23</div>
+        <div class="kpi-sub">14 eval · 7 QA/text · 2 data</div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <strong>Overall Resolution Coverage: 40 / 63 (63.5%) Fixed or Superseded</strong>
+      <div class="stacked-bar">
+        <div class="seg-fixed" title="28 Fixed (44.4%)"></div>
+        <div class="seg-sup" title="12 Superseded (19.0%)"></div>
+        <div class="seg-open" title="23 Open (36.5%)"></div>
+      </div>
+      <div class="bar-legend">
+        <span><i class="dot" style="background:#16a34a"></i>Fixed in Rebuild / HEAD: 28 (44.4%)</span>
+        <span><i class="dot" style="background:#d97706"></i>Superseded Legacy Pipeline: 12 (19.0%)</span>
+        <span><i class="dot" style="background:#dc2626"></i>Open / Deferred (Eval, QA, U+FFFD): 23 (36.5%)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Track</th>
+            <th>Active</th>
+            <th>Fixed</th>
+            <th>Superseded</th>
+            <th>Open</th>
+            <th>Primary Remaining Work</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Finance Data</strong> (<code>1–9, 11–12, 54–60</code>)</td><td>18</td><td><span class="badge b-fixed">17</span></td><td>0</td><td><span class="badge b-open">1</span></td><td>Raw <code>news_labeled_20000</code> malformed labels (<code>11</code>)</td></tr>
+          <tr><td><strong>Weather Data</strong> (<code>13–19, 61–64</code>)</td><td>11</td><td><span class="badge b-fixed">10</span></td><td>0</td><td><span class="badge b-open">1</span></td><td>Confirm <code>hasrain</code> scope across splits (<code>18</code>)</td></tr>
+          <tr><td><strong>Shared &amp; QA</strong> (<code>21, 24–27, 53, 65</code>)</td><td>7</td><td>0</td><td>0</td><td><span class="badge b-open">7</span></td><td>Strip <code>U+FFFD</code> (<code>53</code>), rebuild Finance &amp; Weather MCQA</td></tr>
+          <tr><td><strong>Data Prep Pipeline</strong> (<code>28–37, 66–67</code>)</td><td>12</td><td>0</td><td><span class="badge b-sup">12</span></td><td>0</td><td>Legacy scripts untouched; replaced by new rebuilders</td></tr>
+          <tr><td><strong>Prompts &amp; Evaluation</strong> (<code>38–52, 68</code>)</td><td>15</td><td><span class="badge b-fixed">1</span></td><td>0</td><td><span class="badge b-open">14</span></td><td>Fix <code>output_ts[-1]</code> leak (<code>39</code>), MSE drop (<code>47</code>), parsers</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4 CORRECTIONS -->
+  <section id="corrections">
+    <h2>Verification Corrections to the External Inventory</h2>
+    <div class="grid-2">
+      <div class="point warn">
+        <div class="point-head"><span class="point-title">Issue 1: Mismatch is 39× Larger Than Stated</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body">Count matches (<code>117/525</code> aligned long), but max input mismatch is <strong>1,173 extra values</strong> (inventory said 1–30) and max output mismatch is <strong>256 values</strong>.</p>
+      </div>
+      <div class="point warn">
+        <div class="point-head"><span class="point-title">Issue 11: <code>label_sentiment</code> Is Not Clean</span><span class="badge b-open">Open (Raw)</span></div>
+        <p class="point-body">Raw <code>news_labeled_20000</code> has <strong>2 empty arrays</strong> plus a comma-split bug (<code>'sector'</code>, <code>'or market.'</code>). Aligned parquet pairs had <code>0</code> empty labels (not 1).</p>
+      </div>
+      <div class="point warn">
+        <div class="point-head"><span class="point-title">Issue 19: Extra Impossible Raw Weather Values</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body">Beyond wind <code>439.1 m/s</code> and pressure <code>111.0 hPa</code>, raw weather parquet also contains max temp <strong>500.0 °C</strong> and max station pressure <strong>1,352.3 hPa</strong> (plus 4 RH spikes <code>102%–1,222%</code> in Issue <code>63</code>).</p>
+      </div>
+      <div class="point open">
+        <div class="point-head"><span class="point-title">Issue 53: <code>U+FFFD</code> Baked Into JSON &amp; Still in <code>weather_clean</code></span><span class="badge b-open">Open (324 files)</span></div>
+        <p class="point-body">Stored literally as <code>\ufffd</code> escapes in <code>246</code> v0 files (not a Windows artifact). Rebuilt <code>weather_clean/</code> still has <strong>324</strong> files with <code>\ufffd</code> (<code>122/122/42/38</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINANCE -->
+  <section id="finance">
+    <h2>Track A: Finance Data — Top 5 Talking Points <span class="badge b-fixed">17 / 18 Fixed</span></h2>
+    <div class="point-list">
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">1. In-Window Stock Splits — 7 Fake 50%–95% Crashes (Issue 57)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body">Unadjusted bars created single-bar cliffs: <code>AMZN</code> 20:1, <code>TSLA</code> 3:1 inside the <strong>target</strong> window, <code>CSX</code> 3:1, <code>NEOG</code> 2:1, <code>NVDA</code> 4:1, <code>GME</code> 4:1. Fixed via point-in-time split adjustment anchored at <code>input_timestamps[-1]</code> (0 future leakage).</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">2. Non-English Articles (53) &amp; Foreign-Exchange Ticker Collisions (19) (Issues 59–60)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body">53 non-English articles across 10 languages (3 multi-language duplicates) + 19 foreign press releases matched to US tickers (e.g., <code>TSXV:RIO</code> Rio2 mining paired with NYSE <code>RIO</code> Rio Tinto; <code>TSX:WM</code> Wallbridge paired with NYSE <code>WM</code>). Filtered + <code>composite_figi</code> attached (94.5%).</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">3. Target Leakage, Length Mismatches &amp; 30-Min Daily Drift (Issues 1, 2, 4–6)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body"><code>91</code> inclusive-boundary leaks, <code>117/525</code> length mismatches, variable lengths (<code>1–81</code> out bars), and <code>727/924</code> clean long windows mixing <code>:00</code>/<code>:30</code>. Fixed with XNYS RTH trading-day grids (<code>546/78</code> short, <code>210/49</code> native <code>:00</code> long) and Option B causal anchoring.</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">4. Overnight Reaction Gap Dropped &amp; Cold-Started Indicators (Issues 12, 55–56)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body"><code>60.8%</code> of short articles were published off-hours, but trend labels anchored to <code>output[0]</code> (mislabeling <code>156/750</code> short &amp; <code>123/525</code> long). <code>out_macd[0] == 0.0</code> in 100% of files with <code>NaN</code> BB std. Fixed by anchoring to <code>input[-1]</code> and warming up indicators.</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">5. Thinly Traded Flatlines &amp; Nearest-Neighbor Snapping (Issues 3, 7, 54, 58)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body"><code>237</code> files with repeated timestamps, raw <code>+3 min</code> look-ahead snapping &amp; volume double-counting, and <code>18/750</code> illiquid flatlines (<code>RDI</code>: 53 contiguous zero-trade bars). Fixed via causal ffill, <code>*_observed</code> masks, and <code>&gt;12</code> contiguous fill drop.</p>
+      </div>
+    </div>
+    <div class="fig-grid">
+      <div class="fig-card" onclick="openLightbox(this)">
+        <img src="../figures/finance/contiguous_ffill_histogram.png" alt="Contiguous Imputed Bars Histogram" />
+        <div class="fig-cap">Finance: Contiguous Forward-Filled 5-Min Bar Distribution (click to zoom)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WEATHER -->
+  <section id="weather">
+    <h2>Track B: Weather Data — Top 5 Talking Points <span class="badge b-fixed">10 / 11 Fixed</span></h2>
+    <div class="point-list">
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">1. 55.5%–57.6% Synthetic Linearly Interpolated Temperatures (Issues 13–15, 61)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body">Exact <code>:00:00</code> left-merge discarded hourly <code>:53</code> METAR rows, leaving <code>59.2%–62.9%</code> of targets interpolated, <code>338</code> flat targets, <code>1</code> all-NaN target (<code>USW00013960_25.json</code>), and a calendar-day <code>.ffill()</code> overwrite bug. Fixed via METAR clock-hour binning + NOAA GHCNh patching (<code>0</code> flat, <code>0</code> NaN).</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">2. Post-<code>END_TIMESTAMP</code> Temporal Leakage (Issue 17)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body">Input sliced through <code>23:00</code> UTC of event end date, leaking post-event hours in <code>56.4%–57.6%</code> (LST→UTC) / <code>95.9%</code> (naive UTC) of windows. Fixed via <code>input[-1] &lt;= END_UTC &lt; output[0]</code>.</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">3. Text vs. Timestamp Timezone Mismatch (Issues 16, 64)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body"><code>91.2%</code> (<code>1,784/1,956</code>) of storm narratives cite local clock times (<code>EDT/EST/PST</code>) while timestamps are naive UTC (5–10h offset). Fixed by adding <code>station_timezone</code> + DST-aware <code>*_timestamps_local</code>.</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">4. 95.5% Missing Precipitation &amp; 11.5% Calm-Wind NaNs (Issue 62)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body"><code>precip_3h</code> missing in <code>95.2%–95.9%</code> of slots; <code>u/v_wind</code> missing in <code>11.0%–11.9%</code> (<code>78.5%</code> due to <code>wind_direction=NaN</code> on calm rows). Replaced with NOAA 1h precip (<code>2.24%–2.72%</code>) + exact calm-wind zeroing (<code>2.12%–2.22%</code>).</p>
+      </div>
+      <div class="point fixed">
+        <div class="point-head"><span class="point-title">5. Physically Impossible Sensor Values (Issues 19, 63)</span><span class="badge b-fixed">Fixed in Rebuild</span></div>
+        <p class="point-body">Wind <code>439.1 m/s</code>, RH <code>1,222% / 122% / 108% / 102%</code>, pressure <code>111.0</code> &amp; <code>1,352.3 hPa</code>, temp <code>500.0 °C</code>. Fixed via hard physical bounds (<code>qc_bounds.py</code>).</p>
+      </div>
+    </div>
+    <div class="fig-grid">
+      <div class="fig-card" onclick="openLightbox(this)">
+        <img src="../figures/weather/gap_length_histograms.png" alt="Weather Gap Length Histograms" />
+        <div class="fig-cap">Weather: Contiguous Missing-Hour Gaps (click to zoom)</div>
+      </div>
+      <div class="fig-card" onclick="openLightbox(this)">
+        <img src="../figures/weather/multivariate_missing_boxplots_v2.png" alt="Weather 5-Channel Missingness" />
+        <div class="fig-cap">Weather: 5-Channel Missingness After Calm-Wind Fix (click to zoom)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVAL & QA -->
+  <section id="eval-qa">
+    <h2>Track C: Evaluation, Prompts &amp; QA — Top 5 Talking Points <span class="badge b-open">21 / 22 Open</span></h2>
+    <div class="point-list">
+      <div class="point open">
+        <div class="point-head"><span class="point-title">1. Direct Target Leakage in All 6 Finance Forecast Prompts (Issue 39)</span><span class="badge b-open">Open</span></div>
+        <p class="point-body"><code>evaluation/finance/value_prediction.py:99,111,123</code> passes <code>pred_end_datetime=output_ts[-1]</code> — literally leaking the final ground-truth price/MACD/BB value into the prompt text.</p>
+      </div>
+      <div class="point open">
+        <div class="point-head"><span class="point-title">2. Silent Sample Dropping &amp; MSE &gt; 100 Truncation (Issues 46–47)</span><span class="badge b-open">Open</span></div>
+        <p class="point-body">Failed API/parse calls are skipped silently without reporting <code>n</code>. Worse, <code>value_prediction.py:182–219</code> drops samples with <code>MSE &gt; 100</code> (<code>&gt; 10</code> MACD) from mean metrics while still counting them in <code>total_samples</code>.</p>
+      </div>
+      <div class="point open">
+        <div class="point-head"><span class="point-title">3. Broken Classification, MCQA &amp; MAPE Scorers (Issues 45, 48–52, 68)</span><span class="badge b-open">Open</span></div>
+        <p class="point-body"><code>calculate_acc</code> uses substring matching (<code>"increasing" in "not increasing"</code>); <code>calculate_mcqa_acc</code> takes <code>strip()[0]</code> (breaks on <code>"The answer is A"</code>); <code>calculate_mape</code> drops <code>0 °C</code>; <code>trend_classification.py</code> checks <code>"timestamp_ms" in data</code> and misspells <code>'negtive'</code>.</p>
+      </div>
+      <div class="point open">
+        <div class="point-head"><span class="point-title">4. QA Contradictions, Missing <code>A)</code> Markers &amp; Rebuild Staleness (Issues 21, 25–27, 65)</span><span class="badge b-open">Open</span></div>
+        <p class="point-body"><code>24/1,373</code> weather MCQA questions lack <code>A)</code> markers (still in <code>weather_clean</code>). Spot-check confirms real answer-vs-price contradictions (<code>6161_TDS.json</code> keys "downward" on a +7.3% rally; <code>7238_DLR.json</code> keys "recovery" on a -5.0% drop). Existing QA also references pre-rebuild windows.</p>
+      </div>
+      <div class="point open">
+        <div class="point-head"><span class="point-title">5. <code>U+FFFD</code> Encoding Corruption in Weather Narratives (Issue 53)</span><span class="badge b-open">Open (324 files)</span></div>
+        <p class="point-body"><code>246</code> v0 weather files and <code>324</code> <code>weather_clean</code> files contain literal <code>\ufffd</code> sequences in <code>text</code> (corrupted 3-byte UTF-8 punctuation).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECISIONS -->
+  <section id="decisions">
+    <h2>Meeting Decision Agenda</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Decision Needed</th><th>Issues</th><th>Options to Align On</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1</strong></td><td><strong>Evaluation script rewrite</strong></td><td><code>39–52, 66, 68</code></td><td>Patch <code>evaluation/finance/</code> &amp; <code>evaluation/weather/</code> in-place (fix target leak, MSE truncation, parsers, add <code>*_observed</code> masks) vs. unified harness.</td></tr>
+          <tr><td><strong>2</strong></td><td><strong>QA &amp; MCQA regeneration</strong></td><td><code>21, 24–27, 65</code></td><td>Regenerate Finance &amp; Weather MCQA from clean rebuilt windows with deterministic numeric checks, or audit/filter existing QA.</td></tr>
+          <tr><td><strong>3</strong></td><td><strong>Weather <code>U+FFFD</code> cleanup</strong></td><td><code>53</code></td><td>Add deterministic UTF-8/punctuation repair pass to <code>recreate_*_real.py</code> or re-pull clean narratives from NOAA Storm Events CSVs.</td></tr>
+          <tr><td><strong>4</strong></td><td><strong>Raw labels &amp; <code>hasrain</code></strong></td><td><code>11, 18</code></td><td>Decide whether raw <code>news_labeled_20000</code> labels need normalization and whether <code>hasrain</code> should be added to all weather splits from 1h precip.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE EXPLORER -->
+  <section id="explorer">
+    <h2>Complete Unified Issue Explorer (All 63 Active Issues)</h2>
+    <div class="controls">
+      <input id="searchBox" class="search-input" type="text" placeholder="Search by ID, ticker, filename, or keyword (e.g. TSLA, 39, NaN, U+FFFD)..." />
+      <div class="chip-group" id="trackFilters">
+        <button class="chip active" data-val="all">All Tracks</button>
+        <button class="chip" data-val="Finance">Finance</button>
+        <button class="chip" data-val="Weather">Weather</button>
+        <button class="chip" data-val="Shared/QA">Shared &amp; QA</button>
+        <button class="chip" data-val="Pipeline">Pipeline</button>
+        <button class="chip" data-val="Eval">Eval &amp; Prompts</button>
+      </div>
+      <div class="chip-group" id="statusFilters">
+        <button class="chip active" data-val="all">All Status</button>
+        <button class="chip" data-val="Fixed">Fixed</button>
+        <button class="chip" data-val="Superseded">Superseded</button>
+        <button class="chip" data-val="Open">Open</button>
+      </div>
+      <div class="chip-group" id="originFilters">
+        <button class="chip active" data-val="all">All Origins</button>
+        <button class="chip" data-val="v0">External v0 (1–53)</button>
+        <button class="chip" data-val="Repo">Repo Audit (54–68)</button>
+      </div>
+    </div>
+    <div class="count-note" id="countNote">Showing 63 of 63 issues</div>
+    <div class="card" style="padding:0; overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:54px">ID</th>
+            <th style="width:92px">Origin</th>
+            <th style="width:110px">Track</th>
+            <th>Issue Summary</th>
+            <th>Verified Evidence / Location</th>
+            <th style="width:120px">Status</th>
+          </tr>
+        </thead>
+        <tbody id="issueTbody"></tbody>
+      </table>
+    </div>
+    <p class="subtitle" style="margin-top:12px;">
+      <strong>Removed IDs (not reused):</strong> <code>10</code> (card counts), <code>20</code> (50 vs 49 stations), <code>22</code> (short/long design overlap), <code>23</code> (single train split), <code>44</code> (legacy ts_text-only condition).
+    </p>
+  </section>
+</main>
+
+<div id="lightbox" onclick="this.style.display='none'">
+  <img id="lightboxImg" src="" alt="Zoomed figure" />
+</div>
+
+<script>
+const ISSUES = [
+  // Finance Data (18)
+  {id:1, origin:"v0", track:"Finance", status:"Fixed", summary:"Different number of values vs. timestamps", detail:"117/525 aligned long (112 in by 1–1,173 values, 74 out by 1–256; inv. said 1–30). Rebuilt: 0."},
+  {id:2, origin:"v0", track:"Finance", status:"Fixed", summary:"Inclusive target boundary (output[0] == published_utc)", detail:"91 files (30 short, 20 long aligned; 20 short, 21 long QA). Rebuilt: 0."},
+  {id:3, origin:"v0", track:"Finance", status:"Fixed", summary:"Repeated consecutive timestamps (diff == 0)", detail:"237 files (182 short, 6 long aligned, 49 QA short); 56 short in-windows have 0 s mode. Rebuilt: 0."},
+  {id:4, origin:"v0", track:"Finance", status:"Fixed", summary:"Uneven input spacing within one session", detail:"1,421/2,282 uneven same-UTC-date input windows; 0 finance windows have all steps equal. Rebuilt: 0."},
+  {id:5, origin:"v0", track:"Finance", status:"Fixed", summary:"Variable window lengths inside one cell", detail:"Aligned short: in 275–402, out 1–81; aligned long ts: in 114–144, out 10–34. Rebuilt: fixed 546/78 & 210/49."},
+  {id:6, origin:"v0", track:"Finance", status:"Fixed", summary:"Long windows mix :00 and :30 clock phases", detail:"727/924 clean long windows (322/408 aligned, 405/516 QA); 38.4% days start at :30. Rebuilt: native :00."},
+  {id:7, origin:"v0", track:"Finance", status:"Fixed", summary:"Short stamps are trade times (real_timestamp), off-grid/stale", detail:"15.6% aligned / 7.7% QA off 5-min boundary; 3.51% / 0.30% stale (diff <= 0). Rebuilt: exact RTH grid."},
+  {id:8, origin:"v0", track:"Finance", status:"Fixed", summary:"Mixed JSON int and float in one window", detail:"868/1,007 finance QA files (453 short, 415 long). Rebuilt: 0."},
+  {id:9, origin:"v0", track:"Finance", status:"Fixed", summary:"No ticker column/key in aligned parquet or raw stock shards", detail:"750 + 525 aligned rows lack ticker; 282 raw stock shards lack ticker column. Rebuilt: ticker + composite_figi."},
+  {id:11, origin:"v0", track:"Finance", status:"Open", summary:"Malformed LLM article labels in raw news_labeled_20000", detail:"label_time: 1 empty, 1 '[', 2 trailing commas, 5 dash variants; label_type: 1 empty; label_sentiment: 2 empty + comma-split bug."},
+  {id:12, origin:"v0", track:"Finance", status:"Fixed", summary:"Technical indicator series hold NaN", detail:"750/750 aligned short, 525/525 aligned long. Rebuilt: 0."},
+  {id:54, origin:"Repo", track:"Finance", status:"Fixed", summary:"Nearest-neighbor snapping: look-ahead bias & volume duplication", detail:"shard_0 row 2: real_timestamp +3 min ahead of timestamp; volume=1241, tx=12 copied 3x. Rebuilt: causal ffill."},
+  {id:55, origin:"Repo", track:"Finance", status:"Fixed", summary:"Off-hours articles & overnight gap dropped from trend labels", detail:"60.8% aligned short / 55.0% QA short off-hours; anchoring to in[-1] changes 156/750 short & 123/525 long labels."},
+  {id:56, origin:"Repo", track:"Finance", status:"Fixed", summary:"Cold-started out_macd & out_upper_bb", detail:"out_macd[0] == 0.0 in 100% of aligned files (create_pairs.py:228). Rebuilt: warmed up over input_window."},
+  {id:57, origin:"Repo", track:"Finance", status:"Fixed", summary:"7 in-window stock splits (fake 50%–95% crashes)", detail:"AMZN (20:1), TSLA (3:1 in target), CSX (3:1), NEOG (2:1), NVDA (4:1), GME (4:1). Rebuilt: point-in-time adjusted (0 cliffs)."},
+  {id:58, origin:"Repo", track:"Finance", status:"Fixed", summary:"Thinly traded flatline instances (>12 contiguous 0-tx bars)", detail:"18/750 aligned_short (RDI 53 bars / 92.1% fill, DLNG 35, NSPR 32, EDAP 31). Rebuilt: dropped."},
+  {id:59, origin:"Repo", track:"Finance", status:"Fixed", summary:"Non-English articles & multi-language duplicates", detail:"53/2,264 across 10 languages (fr: 33, da: 7, ...); 3 duplicate (ticker, pub) translations. Rebuilt: dropped."},
+  {id:60, origin:"Repo", track:"Finance", status:"Fixed", summary:"Foreign-exchange ticker collisions (English articles)", detail:"19 instances (TSXV:RIO -> NYSE RIO, TSX:WM -> NYSE WM, TSX-V:MD -> NYSE MD). Rebuilt: dropped."},
+  // Weather Data (11)
+  {id:13, origin:"v0", track:"Weather", status:"Fixed", summary:"Majority of hourly values are linear interpolation", detail:"55.5%–57.6% non-real (59.2%–62.9% in targets); ~60% of 1,596,264 pts are exact linear midpoints. Rebuilt: 93.7–96.2% 0-gap."},
+  {id:14, origin:"v0", track:"Weather", status:"Fixed", summary:"Constant (flat) weather forecast targets", detail:"124 aligned short, 108 aligned long, 50 QA short, 56 QA long (USW00012849_17.json). Rebuilt: 0."},
+  {id:15, origin:"v0", track:"Weather", status:"Fixed", summary:"All-NaN weather target", detail:"USW00013960_25.json in QA short and long. Rebuilt: 0 NaN."},
+  {id:16, origin:"v0", track:"Weather", status:"Fixed", summary:"Naive UTC timestamps with no timezone metadata", detail:"Winter temperature peaks at 18:00–00:00 stored time (US local noon–4 PM). Rebuilt: UTC + station_timezone + local."},
+  {id:17, origin:"v0", track:"Weather", status:"Fixed", summary:"Post-END_TIMESTAMP temporal leakage", detail:"56.4%–57.6% (LST->UTC) / 95.9% (naive UTC) end at 23:00 past event END. Rebuilt: 0 leaks."},
+  {id:18, origin:"v0", track:"Weather", status:"Open", summary:"hasrain present only in short aligned files", detail:"1,959/1,959 aligned short; 0 in long aligned, QA short, QA long."},
+  {id:19, origin:"v0", track:"Weather", status:"Fixed", summary:"Physically impossible raw weather values", detail:"Wind 439.1 m/s, pressure 111.0 & 1,352.3 hPa, temp 500.0 C (precip 817.8 mm extreme). Rebuilt: qc_bounds.py."},
+  {id:61, origin:"Repo", track:"Weather", status:"Fixed", summary:"Calendar-day cutoff .ffill() overwrite bug", detail:"USW00013904_2.json: flat 16.0 / 22.8 overwrote 5 real next-day hours when day started at 05:53. Rebuilt: fixed."},
+  {id:62, origin:"Repo", track:"Weather", status:"Fixed", summary:"Severe auxiliary channel missingness", detail:"precip_3h missing 95.2%–95.9%; u/v_wind missing 11.0%–11.9% (78.5% calm-wind dir=NaN). Rebuilt: 2.2% / 2.1%."},
+  {id:63, origin:"Repo", track:"Weather", status:"Fixed", summary:"4 physically impossible relative_humidity spikes", detail:"1,222.0%, 122.0%, 108.0%, 102.0% in processed windows. Rebuilt: qc_bounds.py."},
+  {id:64, origin:"Repo", track:"Weather", status:"Fixed", summary:"Narratives explicitly cite local clock times vs. naive UTC", detail:"1,784/1,956 (91.2%) contain AM/PM/EDT/EST/CST/MST/PST. Rebuilt: DST-aware *_timestamps_local."},
+  // Shared & QA (7)
+  {id:21, origin:"v0", track:"Shared/QA", status:"Open", summary:"Weather MCQA missing A) option markers", detail:"24/1,373 weather (9 short A., 13 long A., 2 long no options); 0/1,007 finance. Still 24 in weather_clean."},
+  {id:24, origin:"v0", track:"Shared/QA", status:"Open", summary:"Label/QA/report generation code not public", detail:"create_correlation.py & create_mcqa.py are 0 bytes; weather QA & synthetic report scripts missing."},
+  {id:25, origin:"v0", track:"Shared/QA", status:"Open", summary:"Finance QA short: contradicted / ambiguous / no-fit answers (AI judge)", detail:"Screening: 40 contradicted, 56 multi-fit, 151 none-fit, 77 clean of 471."},
+  {id:26, origin:"v0", track:"Shared/QA", status:"Open", summary:"Finance QA long: keyed option unsupported by prices (AI judge)", detail:"76/495 not_supported; spot-checked 6161_TDS.json (+7.3% vs 'downward') & 7238_DLR.json (-5.0% vs 'recovery')."},
+  {id:27, origin:"v0", track:"Shared/QA", status:"Open", summary:"Weather QA: contradicted / no-fit answers (AI judge)", detail:"Short: 139 contradicted, 503 none-fit / 645; Long: 55 / 671 / 728."},
+  {id:53, origin:"v0", track:"Shared/QA", status:"Open", summary:"U+FFFD encoding corruption in weather narratives", detail:"246 v0 weather files (literal \\ufffd in Hub JSON); 2 raw news bodies; 324 files still in weather_clean."},
+  {id:65, origin:"Repo", track:"Shared/QA", status:"Open", summary:"Weather QA answer staleness after window rebuild", detail:"Existing MCQA options reference pre-rebuild interpolated/leaked date ranges & trends."},
+  // Pipeline (12)
+  {id:28, origin:"v0", track:"Pipeline", status:"Superseded", summary:"read_folder_of_json wrapper mismatch skips 100% of articles", detail:"data_preparation/finance/utils.py:340 vs. create_pairs.py:138."},
+  {id:29, origin:"v0", track:"Pipeline", status:"Superseded", summary:"Finance timestamps depend on machine local TZ", detail:"utils.py:163,172 naive UTC passed to .timestamp() (lines 215,217)."},
+  {id:30, origin:"v0", track:"Pipeline", status:"Superseded", summary:"Finance sampler slices by row position ([::interval/300])", detail:"utils.py:197–212 (root cause of Issues 1, 4, 6, 7)."},
+  {id:31, origin:"v0", track:"Pipeline", status:"Superseded", summary:"timedelta(months=size) raises TypeError", detail:"utils.py:186–187."},
+  {id:32, origin:"v0", track:"Pipeline", status:"Superseded", summary:"convert_iso8601_to_datetime_and_timestamp says ns, returns ms", detail:"utils.py:346–364 (* 1e3)."},
+  {id:33, origin:"v0", track:"Pipeline", status:"Superseded", summary:"calculate_stock_trend returns float('nan') label on NaN change", detail:"utils.py:296–298 (pd.cut)."},
+  {id:34, origin:"v0", track:"Pipeline", status:"Superseded", summary:"global_idx increments on failed tickers", detail:"create_pairs.py:310–313 (gaps in file numbering)."},
+  {id:35, origin:"v0", track:"Pipeline", status:"Superseded", summary:"interpolate_temperature_data anchors grid to first reading minute", detail:"data_preparation/weather/create_pairs.py:93,100 (causes 13–15)."},
+  {id:36, origin:"v0", track:"Pipeline", status:"Superseded", summary:"extract_temperature_data slices calendar days up to UTC END date", detail:"data_preparation/weather/create_pairs.py:37,44 (causes 17)."},
+  {id:37, origin:"v0", track:"Pipeline", status:"Superseded", summary:"Raw tables lack ticker/station IDs; raw-to-processed weather script missing", detail:"create_pairs.py:127 expects {station_id}_processed.json."},
+  {id:66, origin:"Repo", track:"Pipeline", status:"Superseded", summary:"Zero Parquet support in original loaders", detail:"All original scripts hardcoded to .json; 4 HF datasets are .parquet."},
+  {id:67, origin:"Repo", track:"Pipeline", status:"Superseded", summary:"Missing stations.csv & weather runner shell script", detail:"data_preparation/weather/create_pairs.py:187."},
+  // Eval & Prompts (15)
+  {id:38, origin:"v0", track:"Eval", status:"Fixed", summary:"Finance trend prompt hardcoded '1-hour intervals over the last month'", detail:"Confirmed at 394a9d27; fixed in HEAD 832d5b04 (evaluation/finance/meta_prompt.py:241)."},
+  {id:39, origin:"v0", track:"Eval", status:"Open", summary:"Target leakage: pred_end_datetime=output_ts[-1] in all 6 finance forecast prompts", detail:"evaluation/finance/value_prediction.py:99,111,123."},
+  {id:40, origin:"v0", track:"Eval", status:"Open", summary:"Weather indicator --out_days parsed but unused (always day [0])", detail:"evaluation/weather/indicator_prediction.py:41, evaluation/utils.py:159."},
+  {id:41, origin:"v0", track:"Eval", status:"Open", summary:"Weather indicator GT rounded to 1 decimal, decoder checks 2 decimals", detail:"evaluation/utils.py:161 vs. evaluation/weather/meta_prompt.py:235."},
+  {id:42, origin:"v0", track:"Eval", status:"Open", summary:"--in_days / --out_days printed in prompt without slicing arrays", detail:"evaluation/weather/indicator_prediction.py:86–93."},
+  {id:43, origin:"v0", track:"Eval", status:"Open", summary:"Weather MCQA prompt typo between{start_datetime} & hardcoded 1 hour", detail:"evaluation/weather/meta_prompt.py:212."},
+  {id:45, origin:"v0", track:"Eval", status:"Open", summary:"Rigid parsers (re.fullmatch fixed order; parse_cls_response raises on missing ^)", detail:"weather/meta_prompt.py:228, finance/meta_prompt.py:326–330."},
+  {id:46, origin:"v0", track:"Eval", status:"Open", summary:"Silent try/except skips samples without reporting subset size", detail:"value_prediction.py:247, indicator_prediction.py:143."},
+  {id:47, origin:"v0", track:"Eval", status:"Open", summary:"Forecast means drop MSE > 100 (> 10 MACD) while total_samples counts them", detail:"evaluation/finance/value_prediction.py:182–219,253."},
+  {id:48, origin:"v0", track:"Eval", status:"Open", summary:"Short/wrong-length forecasts stretched to target length via np.interp", detail:"evaluation/finance/value_prediction.py:153–155."},
+  {id:49, origin:"v0", track:"Eval", status:"Open", summary:"calculate_mape masks out y_true == 0 (ignores errors at 0 C)", detail:"evaluation/utils.py:53–54."},
+  {id:50, origin:"v0", track:"Eval", status:"Open", summary:"calculate_acc uses substring ground_truth in predict ('not increasing' matches)", detail:"evaluation/utils.py:59."},
+  {id:51, origin:"v0", track:"Eval", status:"Open", summary:"calculate_mcqa_acc reads predict.strip()[0] ('The answer is A' wrong; empty raises)", detail:"evaluation/utils.py:115–116."},
+  {id:52, origin:"v0", track:"Eval", status:"Open", summary:"Empty run writes NaN or raises; malformed QA file crashes run", detail:"value_prediction.py:254, indicator_prediction.py:154."},
+  {id:68, origin:"Repo", track:"Eval", status:"Open", summary:"trend_classification.py checks 'timestamp_ms' in data + 'negtive' typo", detail:"evaluation/finance/trend_classification.py:73,139–140."}
+];
+
+const state = { q: "", track: "all", status: "all", origin: "all" };
+
+function render() {
+  const tbody = document.getElementById("issueTbody");
+  const q = state.q.trim().toLowerCase();
+  const filtered = ISSUES.filter(it => {
+    if (state.track !== "all" && it.track !== state.track) return false;
+    if (state.status !== "all" && it.status !== state.status) return false;
+    if (state.origin !== "all" && it.origin !== state.origin) return false;
+    if (q) {
+      const hay = `${it.id} ${it.origin} ${it.track} ${it.status} ${it.summary} ${it.detail}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("countNote").textContent = `Showing ${filtered.length} of ${ISSUES.length} active issues`;
+  tbody.innerHTML = filtered.map(it => {
+    const sb = it.status === "Fixed" ? "b-fixed" : (it.status === "Superseded" ? "b-sup" : "b-open");
+    const ob = it.origin === "v0" ? "b-v0" : "b-repo";
+    return `<tr>
+      <td><strong>#${it.id}</strong></td>
+      <td><span class="badge ${ob}">${it.origin === "v0" ? "v0 Inv." : "Repo Audit"}</span></td>
+      <td>${it.track}</td>
+      <td><strong>${it.summary}</strong></td>
+      <td style="color:#475569">${it.detail}</td>
+      <td><span class="badge ${sb}">${it.status}</span></td>
+    </tr>`;
+  }).join("");
+}
+
+function bindChips(containerId, key) {
+  const el = document.getElementById(containerId);
+  el.addEventListener("click", e => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    el.querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state[key] = btn.dataset.val;
+    render();
+  });
+}
+
+bindChips("trackFilters", "track");
+bindChips("statusFilters", "status");
+bindChips("originFilters", "origin");
+document.getElementById("searchBox").addEventListener("input", e => { state.q = e.target.value; render(); });
+
+function openLightbox(card) {
+  const img = card.querySelector("img");
+  document.getElementById("lightboxImg").src = img.src;
+  document.getElementById("lightbox").style.display = "flex";
+}
+
+render();
+</script>
+</body>
+</html>
